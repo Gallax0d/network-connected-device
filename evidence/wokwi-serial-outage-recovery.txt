@@ -1,0 +1,60 @@
+Wokwi Serial Monitor transcript supplied during testing
+Date: 18 December 2026
+Test: 15-second simulated Wi-Fi outage, queue buffering, reconnect and backlog publishing
+
+ESP32 MQTT sensor with offline buffering
+MPU6050 ready.
+Connecting to Wi-Fi network: Wokwi-GUEST
+
+*** SIMULATING 15-SECOND WI-FI OUTAGE ***
+Sensor sampling continues; readings will be buffered.
+Buffered reading #1; pending=1
+Buffered reading #2; pending=2
+Buffered reading #3; pending=3
+Buffered reading #4; pending=4
+Buffered reading #5; pending=5
+Buffered reading #6; pending=6
+Buffered reading #7; pending=7
+
+*** SIMULATED OUTAGE ENDED: RESTORING WI-FI ***
+Buffered reading #8; pending=8
+Connecting to MQTT broker... connected.
+Publishing topic: lab/esp32-mpu6050-wokwi/mpu6050
+Publish accepted for reading #1; pending before removal=8
+Buffered reading #9; pending=8
+Publish accepted for reading #2; pending before removal=8
+Publish accepted for reading #3; pending before removal=7
+Publish accepted for reading #4; pending before removal=6
+Publish accepted for reading #5; pending before removal=5
+Publish accepted for reading #6; pending before removal=4
+Publish accepted for reading #7; pending before removal=3
+Publish accepted for reading #8; pending before removal=2
+Publish accepted for reading #9; pending before removal=1
+Buffered reading #10; pending=1
+Publish accepted for reading #10; pending before removal=1
+Buffered reading #11; pending=1
+Publish accepted for reading #11; pending before removal=1
+Connecting to MQTT broker... connected.
+Publishing topic: lab/esp32-mpu6050-wokwi/mpu6050
+Buffered reading #12; pending=1
+Publish accepted for reading #12; pending before removal=1
+Buffered reading #13; pending=1
+Publish accepted for reading #13; pending before removal=1
+Buffered reading #14; pending=1
+Publish accepted for reading #14; pending before removal=1
+Buffered reading #15; pending=1
+Publish accepted for reading #15; pending before removal=1
+Buffered reading #16; pending=1
+Publish accepted for reading #16; pending before removal=1
+Buffered reading #17; pending=1
+Publish accepted for reading #17; pending before removal=1
+Buffered reading #18; pending=1
+Publish accepted for reading #18; pending before removal=1
+Buffered reading #19; pending=1
+Publish accepted for reading #19; pending before removal=1
+
+Interpretation:
+- Readings #1-#7 accumulated while the simulated outage was active.
+- Reading #8 was sampled as connectivity was being restored.
+- After MQTT reconnected, the queue was published oldest-first (#1 through #9).
+- New readings continued to be collected and published afterwards.

@@ -1,0 +1,18 @@
+Laptop MQTT subscriber output excerpt supplied during testing
+Command:
+mosquitto_sub -h broker.hivemq.com -p 1883 \
+  -t "lab/esp32-mpu6050-wokwi/mpu6050" -v
+
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":1,"uptime_ms":4032,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":2,"uptime_ms":6032,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":3,"uptime_ms":8032,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":4,"uptime_ms":10032,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":5,"uptime_ms":12032,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":6,"uptime_ms":14032,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":7,"uptime_ms":16032,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":8,"uptime_ms":18032,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":9,"uptime_ms":21609,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":10,"uptime_ms":23609,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+lab/esp32-mpu6050-wokwi/mpu6050 {"id":11,"uptime_ms":25609,"ax_m_s2":0.00,"ay_m_s2":0.00,"az_m_s2":9.81,"gx_rad_s":0.000,"gy_rad_s":0.000,"gz_rad_s":0.000,"temperature_c":24.00}
+
+Interpretation: MQTT JSON payloads were observed arriving on the laptop subscriber under the expected topic. Values shown are from the Wokwi MPU6050 simulation, not a physical sensor measurement.

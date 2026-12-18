@@ -1,0 +1,15 @@
+# Local Wi-Fi credentials (never commit)
+secrets.h
+
+# Build outputs
+build/
+*.elf
+*.bin
+*.map
+*.hex
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
