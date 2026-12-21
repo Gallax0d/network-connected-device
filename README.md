@@ -216,3 +216,30 @@ git push -u origin main
 ```
 
 Before committing, confirm that no real `secrets.h` file is listed by `git status`. The `.gitignore` excludes it.
+
+## Complete IoT system (Capstone)
+
+This project demonstrates an end-to-end ESP32 telemetry path: sensor acquisition, Wi-Fi transport using MQTT, and a Node-RED / FlowFuse Dashboard 2.0 interface.
+
+### Architecture
+
+See [`docs/system-diagram.md`](docs/system-diagram.md) for the device, transport and application architecture.
+
+### Dashboard setup
+
+1. Install Node-RED and `@flowfuse/node-red-dashboard` (instructions in [`dashboard/README.md`](dashboard/README.md)).
+2. Import [`dashboard/flows.json`](dashboard/flows.json) into Node-RED and deploy it.
+3. Open `http://localhost:1880/dashboard/`.
+4. Confirm the MQTT broker and topic match the firmware configuration.
+
+The dashboard validates telemetry JSON, displays temperature, acceleration and gyroscope readings, and marks the data OFFLINE if no valid sample is received for 10 seconds.
+
+### Power, reliability and security
+
+The prototype is USB-powered, with the ESP32's regulated 3.3 V output supplying the MPU6050. The firmware samples continuously and uses a bounded in-memory FIFO to retain readings during network interruptions before attempting to publish them after reconnection. Because this buffer is in RAM, it is lost on power loss or reset. See the firmware and [`TEST_PLAN.md`](TEST_PLAN.md) for the exact behaviour and validation steps.
+
+Wi-Fi and broker credentials belong in the local secrets/configuration file and must not be committed. Only the example configuration template should be tracked. The public MQTT broker and unauthenticated demo topic are for demonstration only; do not publish sensitive information.
+
+### Validation status
+
+Test outcomes are recorded in [`TEST_PLAN.md`](TEST_PLAN.md). Clearly distinguish simulated/Wokwi results from physical-board results. Do not report a test as passed until it has been run.

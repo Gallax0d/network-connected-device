@@ -1,0 +1,167 @@
+[
+    {
+        "id": "capstone-tab-01",
+        "type": "tab",
+        "label": "ESP32 MPU6050 Capstone",
+        "disabled": false,
+        "info": "End-to-end ESP32 telemetry dashboard: MQTT -> validation/normalization -> FlowFuse Dashboard 2.0.",
+        "env": []
+    },
+    {
+        "id": "mqtt-in-esp32",
+        "type": "mqtt in",
+        "z": "capstone-tab-01",
+        "name": "ESP32 MPU6050 telemetry",
+        "topic": "lab/esp32-mpu6050-wokwi/mpu6050",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "mqtt-broker-hivemq",
+        "nl": false,
+        "rap": true,
+        "inputs": 0,
+        "x": 190,
+        "y": 140,
+        "wires": [
+            [
+                "function-normalize"
+            ]
+        ]
+    },
+    {
+        "id": "function-normalize",
+        "type": "function",
+        "z": "capstone-tab-01",
+        "name": "Parse and validate telemetry",
+        "func": "// Accept either a JSON string or an already-parsed object.\nconst raw = Buffer.isBuffer(msg.payload) ? msg.payload.toString('utf8') : msg.payload;\nlet data;\ntry {\n    data = (typeof raw === 'string') ? JSON.parse(raw) : raw;\n} catch (err) {\n    node.warn('Ignoring invalid JSON MQTT payload: ' + err.message);\n    return null;\n}\nif (!data || typeof data !== 'object') {\n    node.warn('Ignoring non-object MQTT payload');\n    return null;\n}\nconst fields = ['ax_m_s2', 'ay_m_s2', 'az_m_s2', 'gx_rad_s', 'gy_rad_s', 'gz_rad_s', 'temperature_c'];\nconst missing = fields.filter(k => !Number.isFinite(Number(data[k])));\nif (missing.length) {\n    node.warn('Ignoring telemetry with missing/non-numeric fields: ' + missing.join(', '));\n    return null;\n}\nconst sample = {\n    id: data.id ?? '—',\n    uptime_ms: Number.isFinite(Number(data.uptime_ms)) ? Number(data.uptime_ms) : null,\n    temperature_c: Number(data.temperature_c),\n    ax_m_s2: Number(data.ax_m_s2),\n    ay_m_s2: Number(data.ay_m_s2),\n    az_m_s2: Number(data.az_m_s2),\n    gx_rad_s: Number(data.gx_rad_s),\n    gy_rad_s: Number(data.gy_rad_s),\n    gz_rad_s: Number(data.gz_rad_s)\n};\nflow.set('lastTelemetry', sample);\nflow.set('lastSeenMs', Date.now());\nmsg.payload = { ...sample, status: 'ONLINE', ageSeconds: 0, updatedAt: new Date().toLocaleTimeString() };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 140,
+        "wires": [
+            [
+                "ui-template-monitor"
+            ]
+        ]
+    },
+    {
+        "id": "inject-freshness",
+        "type": "inject",
+        "z": "capstone-tab-01",
+        "name": "Refresh connection freshness",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "2",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 210,
+        "y": 240,
+        "wires": [
+            [
+                "function-freshness"
+            ]
+        ]
+    },
+    {
+        "id": "function-freshness",
+        "type": "function",
+        "z": "capstone-tab-01",
+        "name": "Mark stale telemetry offline",
+        "func": "const sample = flow.get('lastTelemetry') || null;\nconst lastSeen = flow.get('lastSeenMs') || 0;\nconst ageMs = lastSeen ? Date.now() - lastSeen : null;\nconst status = (ageMs !== null && ageMs < 10000) ? 'ONLINE' : 'OFFLINE';\nmsg.payload = {\n    ...(sample || {}),\n    status,\n    ageSeconds: ageMs === null ? null : Math.floor(ageMs / 1000),\n    updatedAt: lastSeen ? new Date(lastSeen).toLocaleTimeString() : 'No telemetry received yet'\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 240,
+        "wires": [
+            [
+                "ui-template-monitor"
+            ]
+        ]
+    },
+    {
+        "id": "ui-template-monitor",
+        "type": "ui-template",
+        "z": "capstone-tab-01",
+        "group": "",
+        "page": "",
+        "ui": "dashboard-ui-base",
+        "name": "Live sensor monitor",
+        "order": 1,
+        "width": "12",
+        "height": "6",
+        "head": "",
+        "format": "<template>\n  <div class=\"iot-monitor\">\n    <div class=\"iot-topline\">\n      <div><div class=\"eyebrow\">DEVICE TELEMETRY</div><h2>ESP32 + MPU6050</h2><p class=\"muted\">Live measurements received over MQTT</p></div>\n      <div class=\"status-pill\" :class=\"msg?.payload?.status === 'ONLINE' ? 'is-online' : 'is-offline'\">\n        <span class=\"status-dot\"></span>{{ msg?.payload?.status || 'WAITING' }}\n      </div>\n    </div>\n    <div class=\"metric-grid\">\n      <section class=\"metric-card temperature-card\"><div class=\"metric-label\">TEMPERATURE</div><div class=\"metric-number\">{{ msg?.payload?.temperature_c != null ? Number(msg.payload.temperature_c).toFixed(2) : '—' }}<small> °C</small></div><div class=\"metric-note\">MPU6050 on-board temperature</div></section>\n      <section class=\"metric-card\"><div class=\"metric-label\">ACCELERATION MAGNITUDE</div><div class=\"metric-number\">{{ msg?.payload?.ax_m_s2 != null ? Math.sqrt(Number(msg.payload.ax_m_s2)**2 + Number(msg.payload.ay_m_s2)**2 + Number(msg.payload.az_m_s2)**2).toFixed(2) : '—' }}<small> m/s²</small></div><div class=\"metric-note\">Combined X, Y and Z acceleration</div></section>\n      <section class=\"metric-card\"><div class=\"metric-label\">LAST UPDATE</div><div class=\"metric-number compact\">{{ msg?.payload?.updatedAt || 'Waiting…' }}</div><div class=\"metric-note\">{{ msg?.payload?.ageSeconds != null ? 'Age: ' + msg.payload.ageSeconds + ' s' : 'No packet received' }}</div></section>\n    </div>\n    <div class=\"sensor-grid\">\n      <section class=\"sensor-card\"><h3>Accelerometer <small>m/s²</small></h3><div class=\"axis-row\"><span>X</span><b>{{ msg?.payload?.ax_m_s2 != null ? Number(msg.payload.ax_m_s2).toFixed(3) : '—' }}</b></div><div class=\"axis-row\"><span>Y</span><b>{{ msg?.payload?.ay_m_s2 != null ? Number(msg.payload.ay_m_s2).toFixed(3) : '—' }}</b></div><div class=\"axis-row\"><span>Z</span><b>{{ msg?.payload?.az_m_s2 != null ? Number(msg.payload.az_m_s2).toFixed(3) : '—' }}</b></div></section>\n      <section class=\"sensor-card\"><h3>Gyroscope <small>rad/s</small></h3><div class=\"axis-row\"><span>X</span><b>{{ msg?.payload?.gx_rad_s != null ? Number(msg.payload.gx_rad_s).toFixed(3) : '—' }}</b></div><div class=\"axis-row\"><span>Y</span><b>{{ msg?.payload?.gy_rad_s != null ? Number(msg.payload.gy_rad_s).toFixed(3) : '—' }}</b></div><div class=\"axis-row\"><span>Z</span><b>{{ msg?.payload?.gz_rad_s != null ? Number(msg.payload.gz_rad_s).toFixed(3) : '—' }}</b></div></section>\n    </div>\n    <div class=\"iot-footer\"><span>Reading ID: {{ msg?.payload?.id ?? '—' }}</span><span>Uptime: {{ msg?.payload?.uptime_ms != null ? (Number(msg.payload.uptime_ms)/1000).toFixed(1) + ' s' : '—' }}</span><span>Freshness threshold: 10 s</span></div>\n    <p v-if=\"!msg?.payload?.temperature_c && msg?.payload?.temperature_c !== 0\" class=\"hint\">Waiting for valid MQTT telemetry. Confirm the device is publishing to the configured topic.</p>\n  </div>\n</template>\n<style>\n.iot-monitor{font-family:inherit;color:var(--v-theme-on-surface);padding:8px 4px}.iot-topline{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}.iot-topline h2{font-size:24px;font-weight:700;margin:3px 0}.eyebrow,.metric-label{font-size:11px;font-weight:700;letter-spacing:.09em;color:#64748b}.muted,.metric-note{color:#64748b;font-size:12px;margin:4px 0 0}.status-pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;letter-spacing:.05em;background:#fee2e2;color:#991b1b}.status-pill.is-online{background:#dcfce7;color:#166534}.status-dot{width:8px;height:8px;border-radius:50%;background:currentColor}.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.metric-card,.sensor-card{background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.2);border-radius:12px;padding:16px}.temperature-card{border-left:4px solid #2563eb}.metric-number{font-size:30px;font-weight:750;line-height:1.3;margin-top:8px;font-variant-numeric:tabular-nums}.metric-number small{font-size:14px;font-weight:500;color:#64748b}.metric-number.compact{font-size:19px;margin-top:13px}.sensor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sensor-card h3{font-size:15px;font-weight:700;margin:0 0 10px}.sensor-card h3 small{font-size:11px;color:#64748b;font-weight:500}.axis-row{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(148,163,184,.2);font-size:13px}.axis-row span{color:#64748b}.axis-row b,.iot-footer{font-variant-numeric:tabular-nums}.iot-footer{display:flex;flex-wrap:wrap;gap:14px;color:#64748b;font-size:11px;margin-top:13px}.hint{color:#b45309;font-size:12px;margin-top:12px}@media(max-width:700px){.metric-grid{grid-template-columns:1fr}.sensor-grid{grid-template-columns:1fr}.iot-topline{flex-direction:column}.metric-number{font-size:26px}}\n</style>",
+        "noerr": 0,
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "widget:ui",
+        "className": "",
+        "x": 800,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-broker-hivemq",
+        "type": "mqtt-broker",
+        "name": "HiveMQ Public MQTT (demo only)",
+        "broker": "broker.hivemq.com",
+        "port": "1883",
+        "clientid": "node-red-mpu6050-dashboard",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "dashboard-ui-base",
+        "type": "ui-base",
+        "name": "ESP32 IoT Monitor",
+        "path": "/dashboard",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ]
+    },
+    {
+        "id": "b82f156f86cc2618",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.41.0"
+        }
+    }
+]
